@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quant Config UI</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background: #0a0a0f;
+  color: #e0e0e0;
+  min-height: 100vh;
+}
+.container { max-width: 900px; margin: 0 auto; padding: 30px 20px; }
+header { text-align: center; margin-bottom: 40px; }
+header h1 {
+  font-size: 2rem;
+  background: linear-gradient(135deg, #6366f1, #8b5cf6, #a78bfa);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  margin-bottom: 8px;
+}
+header p { color: #666; font-size: 0.95rem; }
+
+/* Schema input */
+.schema-section {
+  background: #111118;
+  border: 1px solid #1e1e2e;
+  border-radius: 12px;
+  padding: 24px;
+  margin-bottom: 24px;
+}
+.schema-section h2 { font-size: 1.1rem; color: #8b5cf6; margin-bottom: 12px; }
+.schema-section textarea {
+  width: 100%;
+  height: 200px;
+  background: #0a0a10;
+  color: #a0a0b0;
+  border: 1px solid #2a2a3a;
+  border-radius: 8px;
+  padding: 12px;
+  font-family: 'SF Mono', 'Fira Code', monospace;
+  font-size: 13px;
+  resize: vertical;
+}
+.btn {
+  background: linear-gradient(135deg, #6366f1, #8b5cf6);
+  color: white;
+  border: none;
+  padding: 10px 24px;
+  border-radius: 8px;
+  font-size: 0.95rem;
+  cursor: pointer;
+  margin-top: 12px;
+  transition: all 0.2s;
+}
+.btn:hover { transform: translateY(-1px); box-shadow: 0 4px 20px rgba(99,102,241,0.3); }
+.btn-secondary {
+  background: #1e1e2e;
+  border: 1px solid #3a3a4a;
+}
+.btn-secondary:hover { background: #2a2a3a; box-shadow: none; }
+.btn-group { display: flex; gap: 10px; margin-top: 12px; }
+
+/* Generated form */
+.config-form { display: flex; flex-direction: column; gap: 16px; }
+
+.config-group {
+  background: #111118;
+  border: 1px solid #1e1e2e;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.config-group-header {
+  padding: 16px 20px;
+  background: #15151f;
+  border-bottom: 1px solid #1e1e2e;
+  font-size: 1rem;
+  font-weight: 600;
+  color: #a78bfa;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+.config-group-header:hover { background: #1a1a28; }
+.config-group-body { padding: 8px 0; }
+
+.config-item {
+  display: grid;
+  grid-template-columns: 200px 1fr auto;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 20px;
+  border-bottom: 1px solid #1a1a25;
+  transition: background 0.15s;
+}
+.config-item:last-child { border-bottom: none; }
+.config-item:hover { background: #15151f; }
+
+.config-label {
+  font-size: 0.9rem;
+  color: #c0c0d0;
+}
+.config-label small {
+  display: block;
+  color: #555;
+  font-size: 0.75rem;
+  margin-top: 2px;
+}
+
+.config-input {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.config-input input[type="range"] {
+  flex: 1;
+  accent-color: #6366f1;
+  height: 6px;
+}
+.config-input input[type="number"],
+.config-input input[type="text"],
+.config-input select {
+  background: #0a0a10;
+  border: 1px solid #2a2a3a;
+  color: #e0e0e0;
+  padding: 8px 12px;
+  border-radius: 6px;
+  font-size: 0.9rem;
+  width: 100%;
+}
+.config-input input[type="number"] { width: 80px; text-align: center; }
+.config-input input:focus, .config-input select:focus {
+  outline: none;
+  border-color: #6366f1;
+  box-shadow: 0 0 0 2px rgba(99,102,241,0.2);
+}
+
+/* Toggle switch */
+.toggle { position: relative; width: 48px; height: 26px; }
+.toggle input { opacity: 0; width: 0; height: 0; }
+.toggle-slider {
+  position: absolute; inset: 0;
+  background: #2a2a3a;
+  border-radius: 13px;
+  cursor: pointer;
+  transition: 0.3s;
+}
+.toggle-slider::before {
+  content: '';
+  position: absolute;
+  width: 20px; height: 20px;
+  left: 3px; top: 3px;
+  background: #fff;
+  border-radius: 50%;
+  transition: 0.3s;
+}
+.toggle input:checked + .toggle-slider { background: #6366f1; }
+.toggle input:checked + .toggle-slider::before { transform: translateX(22px); }
+
+.config-value {
+  font-family: 'SF Mono', monospace;
+  color: #8b5cf6;
+  font-size: 0.85rem;
+  min-width: 50px;
+  text-align: right;
+}
+
+/* Output */
+.output-section {
+  background: #111118;
+  border: 1px solid #1e1e2e;
+  border-radius: 12px;
+  padding: 24px;
+  margin-top: 24px;
+}
+.output-section h2 { font-size: 1.1rem; color: #8b5cf6; margin-bottom: 12px; }
+.output-section pre {
+  background: #0a0a10;
+  padding: 16px;
+  border-radius: 8px;
+  font-size: 13px;
+  overflow-x: auto;
+  color: #a0e0a0;
+  font-family: 'SF Mono', 'Fira Code', monospace;
+  line-height: 1.5;
+}
+
+/* Toast */
+.toast {
+  position: fixed;
+  bottom: 30px;
+  right: 30px;
+  background: #1a1a2e;
+  border: 1px solid #6366f1;
+  color: #e0e0e0;
+  padding: 14px 24px;
+  border-radius: 10px;
+  font-size: 0.9rem;
+  transform: translateY(100px);
+  opacity: 0;
+  transition: all 0.3s;
+  z-index: 100;
+}
+.toast.show { transform: translateY(0); opacity: 1; }
+
+/* Copy button */
+.copy-btn {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  background: #2a2a3a;
+  border: none;
+  color: #888;
+  padding: 4px 10px;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+.copy-btn:hover { color: #fff; background: #3a3a4a; }
+.output-wrapper { position: relative; }
+
+@media (max-width: 640px) {
+  .config-item { grid-template-columns: 1fr; gap: 8px; }
+  .config-value { text-align: left; }
+}
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>⚙️ Quant Config UI</h1>
+    <p>粘贴 Schema → 自动生成配置界面 → 导出 YAML/JSON</p>
+  </header>
+
+  <div class="schema-section">
+    <h2>📝 定义 Schema</h2>
+    <textarea id="schemaInput"></textarea>
+    <div class="btn-group">
+      <button class="btn" onclick="generateForm()">🔨 生成配置界面</button>
+      <button class="btn btn-secondary" onclick="loadExample()">📄 加载示例</button>
+    </div>
+  </div>
+
+  <div id="formContainer" class="config-form"></div>
+
+  <div id="outputSection" class="output-section" style="display:none">
+    <h2>📤 导出配置</h2>
+    <div class="btn-group" style="margin-bottom:12px; margin-top:0">
+      <button class="btn" onclick="exportYAML()">YAML</button>
+      <button class="btn btn-secondary" onclick="exportJSON()">JSON</button>
+      <button class="btn btn-secondary" onclick="exportPython()">Python dict</button>
+    </div>
+    <div class="output-wrapper">
+      <pre id="outputCode"></pre>
+      <button class="copy-btn" onclick="copyOutput()">复制</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// Schema parser and form generator
+let currentSchema = null;
+let configValues = {};
+
+const EXAMPLE_SCHEMA = `# 量化策略配置 Schema
+# 支持类型: int, float, bool, string, select
+
+strategy:
+  label: "📊 策略参数"
+  fields:
+    lookback_days:
+      type: int
+      range: [1, 60]
+      default: 14
+      label: "动量回看天数"
+      description: "计算动量因子的历史天数"
+    n_long:
+      type: int
+      range: [1, 20]
+      default: 3
+      label: "做多币种数"
+      description: "每次选几个币做多"
+    n_short:
+      type: int
+      range: [1, 20]
+      default: 3
+      label: "做空币种数"
+      description: "每次选几个币做空"
+    holding_days:
+      type: int
+      range: [1, 30]
+      default: 7
+      label: "持仓天数"
+      description: "每组子组合持仓周期"
+    offset_groups:
+      type: int
+      range: [1, 14]
+      default: 7
+      label: "错期组数"
+      description: "几组子组合轮换"
+
+execution:
+  label: "⚡ 执行参数"
+  fields:
+    total_capital:
+      type: float
+      range: [1000, 1000000]
+      step: 1000
+      default: 50000
+      label: "总资金 (USDT)"
+      description: "投入总金额"
+    leverage:
+      type: select
+      options: ["1x", "2x", "3x", "5x", "10x"]
+      default: "3x"
+      label: "杠杆倍数"
+    target_vol:
+      type: float
+      range: [0.05, 0.50]
+      step: 0.01
+      default: 0.15
+      label: "目标波动率"
+      description: "波动率控仓参数"
+    rebalance_hour:
+      type: int
+      range: [0, 23]
+      default: 12
+      label: "换仓时间 (UTC)"
+      description: "每天几点触发换仓"
+    dry_run:
+      type: bool
+      default: true
+      label: "模拟模式"
+      description: "开启=只记录不下单"
+
+risk:
+  label: "🛡️ 风控设置"
+  fields:
+    max_daily_loss:
+      type: float
+      range: [0.01, 0.20]
+      step: 0.01
+      default: 0.05
+      label: "单日最大亏损"
+      description: "超过此比例停止开仓"
+    max_drawdown:
+      type: float
+      range: [0.05, 0.50]
+      step: 0.01
+      default: 0.15
+      label: "最大回撤"
+      description: "超过此比例触发熔断"
+    consecutive_loss_days:
+      type: int
+      range: [1, 10]
+      default: 5
+      label: "连续亏损天数"
+      description: "连亏几天自动减仓"
+    cooldown_days:
+      type: int
+      range: [1, 10]
+      default: 3
+      label: "熔断冷却天数"
+      description: "熔断后等几天恢复"
+
+data:
+  label: "📡 数据源"
+  fields:
+    exchange:
+      type: select
+      options: ["OKX", "Binance", "Bybit", "Bitget"]
+      default: "OKX"
+      label: "交易所"
+    coin_pool:
+      type: select
+      options: ["Top 50", "Top 100", "Top 200", "All USDT pairs"]
+      default: "Top 200"
+      label: "选币池"
+    kline_interval:
+      type: select
+      options: ["1h", "4h", "1d"]
+      default: "1d"
+      label: "K线周期"`;
+
+function loadExample() {
+  document.getElementById('schemaInput').value = EXAMPLE_SCHEMA;
+  showToast('✅ 示例已加载');
+}
+
+function parseSimpleYAML(text) {
+  // Simple YAML-like parser for our schema format
+  const schema = {};
+  let currentGroup = null;
+  let currentField = null;
+  const lines = text.split('\n');
+
+  for (let line of lines) {
+    if (line.trim().startsWith('#') || line.trim() === '') continue;
+
+    const indent = line.search(/\S/);
+
+    if (indent === 0 && line.includes(':')) {
+      const key = line.split(':')[0].trim();
+      currentGroup = key;
+      schema[currentGroup] = { label: currentGroup, fields: {} };
+      currentField = null;
+    } else if (indent === 2 && line.includes(':')) {
+      const [key, ...valParts] = line.trim().split(':');
+      const val = valParts.join(':').trim().replace(/^["']|["']$/g, '');
+      if (key.trim() === 'label' && currentGroup && !currentField) {
+        schema[currentGroup].label = val;
+      } else if (key.trim() === 'fields') {
+        // fields section
+      } else if (currentField && currentGroup) {
+        // field property at wrong indent
+      }
+    } else if (indent === 4 && line.includes(':') && !line.trim().startsWith('-')) {
+      const key = line.split(':')[0].trim();
+      const val = line.split(':').slice(1).join(':').trim();
+      if (val === '' && currentGroup) {
+        currentField = key;
+        schema[currentGroup].fields[currentField] = {};
+      } else if (key === 'label' && currentGroup) {
+        schema[currentGroup].label = val.replace(/^["']|["']$/g, '');
+      }
+    } else if (indent === 6 && currentGroup && currentField) {
+      const [key, ...valParts] = line.trim().split(':');
+      let val = valParts.join(':').trim();
+
+      // Parse value
+      if (val.startsWith('[') && val.endsWith(']')) {
+        // Array
+        val = val.slice(1, -1).split(',').map(v => {
+          v = v.trim().replace(/^["']|["']$/g, '');
+          return isNaN(v) ? v : parseFloat(v);
+        });
+      } else if (val === 'true') val = true;
+      else if (val === 'false') val = false;
+      else if (!isNaN(val) && val !== '') val = parseFloat(val);
+      else val = val.replace(/^["']|["']$/g, '');
+
+      schema[currentGroup].fields[currentField][key.trim()] = val;
+    }
+  }
+
+  return schema;
+}
+
+function generateForm() {
+  const text = document.getElementById('schemaInput').value;
+  if (!text.trim()) { showToast('⚠️ 请先输入 Schema'); return; }
+
+  try {
+    currentSchema = parseSimpleYAML(text);
+    configValues = {};
+    renderForm(currentSchema);
+    showToast('✅ 配置界面已生成');
+  } catch(e) {
+    showToast('❌ Schema 解析失败: ' + e.message);
+    console.error(e);
+  }
+}
+
+function renderForm(schema) {
+  const container = document.getElementById('formContainer');
+  container.innerHTML = '';
+
+  for (const [groupKey, group] of Object.entries(schema)) {
+    if (!group.fields || Object.keys(group.fields).length === 0) continue;
+
+    configValues[groupKey] = {};
+
+    const groupEl = document.createElement('div');
+    groupEl.className = 'config-group';
+
+    const header = document.createElement('div');
+    header.className = 'config-group-header';
+    header.textContent = group.label || groupKey;
+    header.onclick = () => {
+      const body = groupEl.querySelector('.config-group-body');
+      body.style.display = body.style.display === 'none' ? 'block' : 'none';
+    };
+
+    const body = document.createElement('div');
+    body.className = 'config-group-body';
+
+    for (const [fieldKey, field] of Object.entries(group.fields)) {
+      const item = createConfigItem(groupKey, fieldKey, field);
+      body.appendChild(item);
+      configValues[groupKey][fieldKey] = field.default !== undefined ? field.default : '';
+    }
+
+    groupEl.appendChild(header);
+    groupEl.appendChild(body);
+    container.appendChild(groupEl);
+  }
+
+  document.getElementById('outputSection').style.display = 'block';
+  exportYAML();
+}
+
+function createConfigItem(groupKey, fieldKey, field) {
+  const item = document.createElement('div');
+  item.className = 'config-item';
+
+  // Label
+  const label = document.createElement('div');
+  label.className = 'config-label';
+  label.innerHTML = `${field.label || fieldKey}${field.description ? `<small>${field.description}</small>` : ''}`;
+
+  // Input
+  const inputWrapper = document.createElement('div');
+  inputWrapper.className = 'config-input';
+
+  // Value display
+  const valueDisplay = document.createElement('div');
+  valueDisplay.className = 'config-value';
+
+  const updateValue = (val) => {
+    configValues[groupKey][fieldKey] = val;
+    updateOutput();
+  };
+
+  switch(field.type) {
+    case 'int':
+    case 'float': {
+      if (field.range) {
+        const slider = document.createElement('input');
+        slider.type = 'range';
+        slider.min = field.range[0];
+        slider.max = field.range[1];
+        slider.step = field.step || (field.type === 'int' ? 1 : 0.01);
+        slider.value = field.default || field.range[0];
+        valueDisplay.textContent = slider.value;
+
+        slider.oninput = () => {
+          const v = field.type === 'int' ? parseInt(slider.value) : parseFloat(slider.value);
+          valueDisplay.textContent = v;
+          updateValue(v);
+        };
+        inputWrapper.appendChild(slider);
+      } else {
+        const num = document.createElement('input');
+        num.type = 'number';
+        num.value = field.default || 0;
+        num.step = field.step || (field.type === 'int' ? 1 : 0.01);
+        num.oninput = () => {
+          const v = field.type === 'int' ? parseInt(num.value) : parseFloat(num.value);
+          updateValue(v);
+        };
+        inputWrapper.appendChild(num);
+      }
+      break;
+    }
+    case 'bool': {
+      const toggle = document.createElement('label');
+      toggle.className = 'toggle';
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.checked = field.default || false;
+      const slider = document.createElement('span');
+      slider.className = 'toggle-slider';
+      cb.onchange = () => {
+        valueDisplay.textContent = cb.checked ? 'ON' : 'OFF';
+        updateValue(cb.checked);
+      };
+      toggle.appendChild(cb);
+      toggle.appendChild(slider);
+      inputWrapper.appendChild(toggle);
+      valueDisplay.textContent = cb.checked ? 'ON' : 'OFF';
+      break;
+    }
+    case 'select': {
+      const sel = document.createElement('select');
+      (field.options || []).forEach(opt => {
+        const o = document.createElement('option');
+        o.value = opt;
+        o.textContent = opt;
+        if (opt === field.default) o.selected = true;
+        sel.appendChild(o);
+      });
+      sel.onchange = () => updateValue(sel.value);
+      inputWrapper.appendChild(sel);
+      break;
+    }
+    case 'string':
+    default: {
+      const txt = document.createElement('input');
+      txt.type = 'text';
+      txt.value = field.default || '';
+      txt.oninput = () => updateValue(txt.value);
+      inputWrapper.appendChild(txt);
+    }
+  }
+
+  item.appendChild(label);
+  item.appendChild(inputWrapper);
+  item.appendChild(valueDisplay);
+  return item;
+}
+
+function updateOutput() {
+  const format = document.querySelector('.btn.active')?.dataset?.format || 'yaml';
+  if (format === 'json') exportJSON();
+  else if (format === 'python') exportPython();
+  else exportYAML();
+}
+
+function exportYAML() {
+  let out = '# Generated by Quant Config UI\n\n';
+  for (const [group, fields] of Object.entries(configValues)) {
+    out += `${group}:\n`;
+    for (const [key, val] of Object.entries(fields)) {
+      if (typeof val === 'string') out += `  ${key}: "${val}"\n`;
+      else if (typeof val === 'boolean') out += `  ${key}: ${val}\n`;
+      else out += `  ${key}: ${val}\n`;
+    }
+    out += '\n';
+  }
+  document.getElementById('outputCode').textContent = out;
+}
+
+function exportJSON() {
+  document.getElementById('outputCode').textContent = JSON.stringify(configValues, null, 2);
+}
+
+function exportPython() {
+  let out = '# Generated by Quant Config UI\n\nconfig = {\n';
+  for (const [group, fields] of Object.entries(configValues)) {
+    out += `    "${group}": {\n`;
+    for (const [key, val] of Object.entries(fields)) {
+      if (typeof val === 'string') out += `        "${key}": "${val}",\n`;
+      else if (typeof val === 'boolean') out += `        "${key}": ${val ? 'True' : 'False'},\n`;
+      else out += `        "${key}": ${val},\n`;
+    }
+    out += '    },\n';
+  }
+  out += '}\n';
+  document.getElementById('outputCode').textContent = out;
+}
+
+function copyOutput() {
+  navigator.clipboard.writeText(document.getElementById('outputCode').textContent);
+  showToast('📋 已复制到剪贴板');
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+// Auto-load example on first visit
+window.onload = () => {
+  loadExample();
+  setTimeout(generateForm, 100);
+};
+</script>
+</body>
+</html>
